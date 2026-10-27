@@ -145,10 +145,105 @@ streamlit run app.py
 
 ---
 
+## Chat Agent API (myGenAssist)
+
+### Overview
+
+We use the **myGenAssist Chat Agent API** to power AI-driven incident analysis. The agent receives incident details + work notes/comments as context and returns structured assessments, troubleshooting steps, and recommendations.
+
+### Endpoint
+
+```
+POST https://chat.int.bayer.com/api/v2/chat/agent
+```
+
+### Authentication
+
+```
+Authorization: Bearer <MGA_API_KEY>
+```
+
+API key stored in `.env` as `MGA_API_KEY`.
+
+### Assistant
+
+| Field | Value |
+|-------|-------|
+| **Name** | IAM Team assist v3 |
+| **ID** | `80eebfb4-1614-4448-be98-bdc1fc2a5aa6` |
+| **Model** | GPT-5.2 (400K input / 128K output tokens) |
+| **Temperature** | 0.5 |
+| **Reasoning Effort** | low |
+| **Access** | private |
+| **Topic** | Technical And IT Support |
+| **Total Conversations** | 103 |
+| **Owners** | Jan Wolken, Jay Bhanushali |
+
+### Uploaded Knowledge Base Files
+
+| File | Status |
+|------|--------|
+| Incident handling.docx | finished |
+| Request handling.docx | finished |
+| Graph-Permissions-Matrix(Permission-Matrix).csv | finished |
+
+### System Prompt Summary
+
+The assistant uses a 3-tier logic:
+1. **Exact KB match** → Use exact wording from documentation
+2. **Partial match** → Use documented parts + low-entropy IAM reasoning for gaps
+3. **No match** → Generate using standard Entra ID/IAM practices only
+
+Response includes: Match Type, Closest KB Match, Initial Assessment, Troubleshooting Steps, Resolution Status, Work Notes Update, and Engineering Template.
+
+### Minimal Request Body
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "Analyze this incident: ..."}
+  ],
+  "assistant_id": "80eebfb4-1614-4448-be98-bdc1fc2a5aa6",
+  "stream": true,
+  "hidden": true,
+  "tool_keys": []
+}
+```
+
+> When `assistant_id` is provided, the assistant's model, temperature, and system prompt are used. Body parameters for model/temperature/instructions are ignored.
+
+### Streaming Response
+
+With `stream: true`, returns **Server-Sent Events (SSE)**. Each `data:` line contains a JSON chunk with incremental content deltas. Final event is `data: [DONE]`.
+
+### Other Assistants Available
+
+| Name | ID | Model | Notes |
+|------|----|-------|-------|
+| IAM Team Assist v3 copy | `2e5acd48-f6d9-4cbc-b6d2-cb00916a271d` | GPT-5 | Copy of v3, reasoning_effort=high |
+| IAM Assist v2 | `7b768a23-30ce-466a-b110-03a870c7ef3a` | Gemini 2.5 Flash | Model deprecated |
+
+### List Assistants
+
+```
+GET https://chat.int.bayer.com/api/v2/assistants?category=my_assistants&limit=50
+Authorization: Bearer <MGA_API_KEY>
+```
+
+### Get Assistant Details
+
+```
+GET https://chat.int.bayer.com/api/v2/assistants/{assistant_id}
+Authorization: Bearer <MGA_API_KEY>
+```
+
+---
+
 ## Future Goals
 
 - [x] Read existing work notes from an incident
 - [x] Resolve/close an incident via API
+- [x] AI-powered incident analysis via Chat Agent API
 - [ ] Attach files to an incident
 - [ ] Move to OAuth 2.0 for persistent auth
 - [ ] Bulk-update multiple incidents

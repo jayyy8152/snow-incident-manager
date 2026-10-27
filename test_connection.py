@@ -1,26 +1,34 @@
 """
 Diagnostic connection test for ServiceNow.
-PASTE YOUR FRESH COOKIE + g_ck TOKEN BELOW, then run:  python3 test_connection.py
+
+Credentials are read from environment variables (never hard-code session
+secrets in source). Set them before running, e.g.:
+
+    export SNOW_COOKIE='glide_sso_id=...; JSESSIONID=...; UX-Token=...'
+    export SNOW_G_CK='your_g_ck_token'
+    export SNOW_BASE_URL='https://bayersi.service-now.com'   # optional
+    python3 test_connection.py
+
+NOTE: cookie + g_ck auth is the legacy, short-lived method. Prefer the
+OAuth flow in IncidentAdvancedAnalyserV5/tools/snow_auth.py for anything
+beyond quick diagnostics.
 """
+import os
+import sys
 import requests
 from urllib.parse import unquote
 import json
 
-# ┌──────────────────────────────────────────────────────────────────┐
-# │  PASTE YOUR FRESH COOKIE STRING BELOW (between the quotes)      │
-# └──────────────────────────────────────────────────────────────────┘
-COOKIE = "glide_sso_id=1065828fdbf1b700e45f838405961907; BAYEUX_BROWSER=15xcogkvrdo2m1o8; glide_language=en; BIGipServerpool_bayersi=9f03e3961d4fbf0a94dde02f3be999bb; glide_node_id_for_js=b383c7ee031535860f6db66ce60efaf9a3e330a8d164db20368d0ee94cf90e2b; glide_user_route=glide.9d49396fb27b47a73c9d5f1541814742; __CJ_g_startTime=%221775206690140%22; JSESSIONID=D0298FE428E9A118A4A8E36560D0695D; glide_user_activity=U0N2M18xOmdNZ01OdHpOdGl4NVlFWU1nR2pYYndzRituQXVUdkVxdzdIOWI0T2VONk09OjVQc2dyVk5ZOWNoUEYzVmtOdzlPMmlkZXNYZHpFQStLYUx3S1NtV1hHWE09; glide_session_store=953CE7012BC40390A7B5F692F291BFF8; UX-Token=%7B%22signature%22%3A%22MEQCIG7SRfT84BEuXJ6Wdoss_cp7OwJju8GiDwWUVTa0iEi7AiBjqJWfqqfWXQoFc5iLIQMtp612nmTkohJDhX8sjIIA6g%3D%3D%22%2C%22token%22%3A%22eyJhbGciOiJub25lIn0.eyJpbnN0YW5jZUlkIjoiZTM3YzJmY2JkYjcwZDAxNGUwM2FkN2M4ZjQ5NjE5MzAiLCJleHBpcnkiOjE3NzUyOTMxNTU3MzcsImluc3RhbmNlTmFtZSI6ImJheWVyc2kiLCJ1c2VySWQiOiI1MTMzMWIzZjU1ZjA4YzczZmYzYTA3Njk0NTA5ZjA1MzUxYzdkYjBhYWQyODUxODYzYmJkNWJkZWQxNGJkZWE1In0.%22%7D; VALK_SESSION_ID=022163B2F83C257CA8433AF5EBD7E908"
+# Session secrets come from the environment — never commit them to source.
+COOKIE = os.getenv("SNOW_COOKIE", "")
+G_CK = os.getenv("SNOW_G_CK", "")
+BASE_URL = os.getenv("SNOW_BASE_URL", "https://bayersi.service-now.com")
 
-# ┌──────────────────────────────────────────────────────────────────┐
-# │  PASTE YOUR g_ck TOKEN BELOW                                     │
-# │  → In browser console run: window.g_ck                           │
-# │  → Or: document.cookie.match(/ck=([^;]+)/)?.[1]                  │
-# │  → Or: look in a request header for "X-UserToken"                │
-# └──────────────────────────────────────────────────────────────────┘
-G_CK = "d53ce7012bc40390a7b5f692f291bff89a30f4f408e7388cda39582f90f8251639b78d00"
-
-
-BASE_URL = "https://bayersi.service-now.com"
+if not COOKIE or not G_CK:
+    print("ERROR: set SNOW_COOKIE and SNOW_G_CK environment variables first.")
+    print("  export SNOW_COOKIE='...'   # full Cookie header from DevTools")
+    print("  export SNOW_G_CK='...'     # window.g_ck value")
+    sys.exit(1)
 
 # ── Step 0: Check cookie contents ────────────────────────────────
 print("=" * 60)
